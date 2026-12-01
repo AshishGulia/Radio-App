@@ -9,6 +9,8 @@
   <meta name="theme-color" content="#0a0a0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" href="/public/assets/aistudio/Logo_transparent_64601c93.png" />
+  <link rel="apple-touch-icon" href="/public/assets/aistudio/Logo_transparent_64601c93.png" />
   <title>Radio Nerve</title>
 
   <!-- Google Fonts -->
@@ -33,9 +35,9 @@
 
   <!-- ── HEADER ────────────────────────────────────────────────── -->
   <header>
-    <a class="header-logo" href="#" onclick="return false;">
-      <i class="fas fa-tower-broadcast"></i>
-      Radio Nerve
+    <a class="header-logo" href="#" onclick="if(window.App) App.renderTab('home'); return false;" aria-label="Radio Nerve">
+      <img class="header-logo-img" src="/public/assets/aistudio/Logo_transparent_64601c93.png" alt="Radio Nerve Logo" />
+      <img class="header-name-img" src="/public/assets/aistudio/Name_cutout_dfe81b4c.png" alt="Radio Nerve" />
     </a>
     <div class="header-actions">
       <button class="icon-btn" title="Toggle theme" onclick="toggleThemeBtn(this)" id="themeToggleBtn"
@@ -59,7 +61,7 @@
             <div class="cd-groove-rings"></div>
             <div class="cd-center-label">
               <div class="cd-spindle-hole"></div>
-              <span class="cd-label-brand">RADIO WAVE</span>
+              <span class="cd-label-brand">RADIO NERVE</span>
             </div>
           </div>
           <div class="cd-turntable-arm">

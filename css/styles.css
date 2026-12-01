@@ -147,20 +147,65 @@ header {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--accent);
   text-decoration: none;
+  min-width: 0;
+  height: 100%;
+  padding: 4px 0;
 }
 
-.header-logo i {
-  font-size: 1.3rem;
-  animation: pulse-logo 2s ease infinite;
+.header-logo-img {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes pulse-logo {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+.header-logo:hover .header-logo-img {
+  transform: scale(1.06);
+}
+
+.header-name-img {
+  height: 44px;
+  width: auto;
+  max-width: 210px;
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+}
+
+[data-theme="light"] .header-name-img {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
+}
+
+.about-brand-lockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 10px 16px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.about-brand-logo {
+  height: 65px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4));
+}
+
+.about-brand-name {
+  height: 55px;
+  width: auto;
+  max-width: 250px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+}
+
+[data-theme="light"] .about-brand-name {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.72));
 }
 
 .header-actions {

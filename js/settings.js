@@ -527,6 +527,10 @@ const Settings = (() => {
           <!-- About Section -->
           <div class="settings-section">
             <h3 class="section-title"><i class="fas fa-info-circle"></i> About</h3>
+            <div class="about-brand-lockup">
+              <img class="about-brand-logo" src="/public/assets/aistudio/Logo_transparent_64601c93.png" alt="Radio Nerve Logo" />
+              <img class="about-brand-name" src="/public/assets/aistudio/Name_cutout_dfe81b4c.png" alt="Radio Nerve" />
+            </div>
             <div class="about-info">
               <div class="about-row"><span>App Name</span><span>Radio Nerve</span></div>
               <div class="about-row"><span>Version</span><span>1.0.0</span></div>
