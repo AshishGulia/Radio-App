@@ -61,111 +61,44 @@ const NowPlaying = (() => {
    */
   function evaluateStreamTitle(streamTitle, station) {
     const stationName = (station && station.name ? station.name : '').trim();
-    const stationNameLower = stationName.toLowerCase();
-    const tagsLower = (station && station.tags ? station.tags : (station && Array.isArray(station.category) ? station.category.join(',') : '')).toLowerCase();
+    const classification = (typeof StreamStatusClassifier !== 'undefined')
+      ? StreamStatusClassifier.classifyStreamStatus(streamTitle, stationName)
+      : 'unclear';
 
-    // 1. Check if station primary tags are news, talk, podcast, or sports -> Force RED
-    const isTalkStation = TALK_TAGS.some(tag => tagsLower.includes(tag));
-    if (isTalkStation) {
+    if (classification === 'song') {
+      const splitParts = (streamTitle || '').split(/\s+[-–—:]\s+/);
+      const artist = splitParts[0] ? splitParts[0].trim() : stationName;
+      const song = splitParts.slice(1).join(' - ').trim() || streamTitle;
       return {
-        status: 'ad',
-        isMusic: false,
-        badgeText: 'AD / TALK / NEWS',
-        badgeClass: 'status-red',
-        artist: stationName || 'Radio Nerve Broadcast',
-        song: 'Live News & Talk Segment',
-        streamTitle: streamTitle || 'News / Talk'
-      };
-    }
-
-    // 2. If StreamTitle is missing
-    if (!streamTitle || typeof streamTitle !== 'string' || !streamTitle.trim()) {
-      return {
-        status: 'ad',
-        isMusic: false,
-        badgeText: 'AD / TALK / NEWS',
-        badgeClass: 'status-red',
-        artist: stationName || 'Radio Nerve Airwaves',
-        song: 'Station Intermission / Break',
-        streamTitle: ''
-      };
-    }
-
-    const titleTrimmed = streamTitle.trim();
-    const titleLower = titleTrimmed.toLowerCase();
-
-    // 3. Exact repetition or match of station name -> Force RED
-    if (titleLower === stationNameLower || (stationNameLower.length > 3 && titleLower.includes(stationNameLower) && !titleLower.includes(' - '))) {
-      return {
-        status: 'ad',
-        isMusic: false,
-        badgeText: 'AD / TALK / NEWS',
-        badgeClass: 'status-red',
-        artist: stationName,
-        song: 'Station ID / Jingle',
-        streamTitle: titleTrimmed
-      };
-    }
-
-    // 4. Check for Ad / Talk keywords specified in Requirement 4 -> Force RED
-    const hasAdKeyword = AD_TALK_KEYWORDS.some(kw => {
-      const regex = new RegExp(`\\b${kw}\\b`, 'i');
-      return regex.test(titleLower);
-    });
-    if (hasAdKeyword) {
-      return {
-        status: 'ad',
-        isMusic: false,
-        badgeText: 'AD / TALK / NEWS',
-        badgeClass: 'status-red',
-        artist: stationName,
-        song: 'Commercial Sponsor Break',
-        streamTitle: titleTrimmed
-      };
-    }
-
-    // 5. Check if StreamTitle follows a valid "Artist - Song Title" format
-    // Common separators: " - ", " – ", " — ", " : "
-    const splitParts = titleTrimmed.split(/\s+[-–—:]\s+/);
-    if (splitParts.length >= 2 && splitParts[0].trim().length > 0 && splitParts[1].trim().length > 0) {
-      const candidateArtist = splitParts[0].trim();
-      const candidateSong = splitParts.slice(1).join(' - ').trim();
-
-      // Ensure candidate artist is not merely the station name
-      if (candidateArtist.toLowerCase() === stationNameLower) {
-        return {
-          status: 'ad',
-          isMusic: false,
-          badgeText: 'AD / TALK / NEWS',
-          badgeClass: 'status-red',
-          artist: stationName,
-          song: candidateSong || 'Station Promo',
-          streamTitle: titleTrimmed
-        };
-      }
-
-      // Valid "Artist - Song Title" detected -> Blinking Green Dot + "LIVE MUSIC"
-      return {
-        status: 'music',
+        status: 'song',
         isMusic: true,
-        badgeText: 'LIVE MUSIC',
+        badgeText: 'Songs Playing',
         badgeClass: 'status-green',
-        artist: candidateArtist,
-        song: candidateSong,
-        streamTitle: titleTrimmed
+        artist,
+        song,
+        streamTitle: streamTitle || ''
+      };
+    } else if (classification === 'ad_talk') {
+      return {
+        status: 'ad_talk',
+        isMusic: false,
+        badgeText: 'Ad / Talk',
+        badgeClass: 'status-red',
+        artist: stationName || 'Radio Broadcast',
+        song: streamTitle || 'Commercial / Talk Segment',
+        streamTitle: streamTitle || ''
+      };
+    } else {
+      return {
+        status: 'unclear',
+        isMusic: false,
+        badgeText: 'Live / Unclear',
+        badgeClass: 'status-amber',
+        artist: stationName || 'Live Stream',
+        song: streamTitle && streamTitle.trim() ? streamTitle : (stationName ? `${stationName} Live` : 'Live Radio'),
+        streamTitle: streamTitle || ''
       };
     }
-
-    // If stream title doesn't follow "Artist - Song Title" format, mark as AD / TALK / NEWS
-    return {
-      status: 'ad',
-      isMusic: false,
-      badgeText: 'AD / TALK / NEWS',
-      badgeClass: 'status-red',
-      artist: stationName || 'Radio Broadcast',
-      song: titleTrimmed,
-      streamTitle: titleTrimmed
-    };
   }
 
   /**
@@ -343,31 +276,51 @@ const NowPlaying = (() => {
     }
 
     const station = (typeof RadioData !== 'undefined' && RadioData.getById) ? RadioData.getById(stationId) : null;
-    const tagsLower = (station && station.tags ? station.tags : (station && Array.isArray(station.category) ? station.category.join(',') : '')).toLowerCase();
-    const isTalkTag = TALK_TAGS.some(tag => tagsLower.includes(tag));
+    const currentTitle = station ? (station.currentSong || station.nowPlaying || station.title || station.song || '') : '';
+    const stationName = station ? (station.name || '') : '';
 
-    const defaultAdThumb = "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=400&auto=format&fit=crop&q=80";
-    const defaultMusicThumb = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80";
+    const classification = (typeof StreamStatusClassifier !== 'undefined')
+      ? StreamStatusClassifier.classifyStreamStatus(currentTitle, stationName)
+      : 'unclear';
 
-    const result = isTalkTag ? {
-      song: 'Live News & Talk Segment',
-      artist: (station && station.name) || 'Radio Broadcast',
-      status: 'ad',
-      isMusic: false,
-      badgeText: 'AD / TALK / NEWS',
-      badgeClass: 'status-red',
-      thumb: defaultAdThumb,
-      lastChecked: 0
-    } : {
-      song: (station && station.name) ? `${station.name} Live` : 'Live Radio Stream',
-      artist: (station && station.country) || 'Tuning ICY Metadata…',
-      status: 'music',
-      isMusic: true,
-      badgeText: 'LIVE MUSIC',
-      badgeClass: 'status-green',
-      thumb: defaultMusicThumb,
-      lastChecked: 0
-    };
+    const defaultThumb = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80";
+
+    let result;
+    if (classification === 'song') {
+      const splitParts = currentTitle.split(/\s+[-–—:]\s+/);
+      result = {
+        song: splitParts.slice(1).join(' - ').trim() || currentTitle,
+        artist: splitParts[0] ? splitParts[0].trim() : stationName,
+        status: 'song',
+        isMusic: true,
+        badgeText: 'Songs Playing',
+        badgeClass: 'status-green',
+        thumb: defaultThumb,
+        lastChecked: 0
+      };
+    } else if (classification === 'ad_talk') {
+      result = {
+        song: currentTitle || 'Commercial / Talk Segment',
+        artist: stationName || 'Radio Broadcast',
+        status: 'ad_talk',
+        isMusic: false,
+        badgeText: 'Ad / Talk',
+        badgeClass: 'status-red',
+        thumb: defaultThumb,
+        lastChecked: 0
+      };
+    } else {
+      result = {
+        song: stationName ? `${stationName} Live` : 'Live Radio Stream',
+        artist: station ? (station.country || 'Live Stream') : 'Live Stream',
+        status: 'unclear',
+        isMusic: false,
+        badgeText: 'Live / Unclear',
+        badgeClass: 'status-amber',
+        thumb: defaultThumb,
+        lastChecked: 0
+      };
+    }
 
     stationCache[stationId] = result;
     return result;

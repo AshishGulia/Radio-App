@@ -6645,6 +6645,55 @@ header {
   font-weight: 600;
 }
 
+/* Song State Filter Bar */
+.song-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+}
+
+.song-filter-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.song-filter-label input[type="checkbox"] {
+  accent-color: var(--accent, #ff4757);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+/* Status Amber (Live / Unclear) */
+.status-indicator-badge.status-amber {
+  background: rgba(254, 202, 87, 0.15);
+  color: #feca57;
+  border: 1px solid rgba(254, 202, 87, 0.35);
+}
+
+.status-indicator-badge-mini.status-amber {
+  background: rgba(254, 202, 87, 0.16);
+  color: #feca57;
+}
+
+.status-amber .indicator-dot,
+.status-indicator-badge-mini.status-amber .indicator-dot {
+  background: #feca57;
+  box-shadow: none;
+}
+
+
 
 
 

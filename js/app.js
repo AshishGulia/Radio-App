@@ -32,7 +32,7 @@ const AppState = {
     profile: { name: '', email: '', phone: '', picture: null },
     wallpaper: null
   },
-  currentFilter: { type: 'all', sort: 'default' },
+  currentFilter: { type: 'all', sort: 'default', songsPlayingOnly: false, includeUnclear: false },
   stationList: [],
   stationIndex: 0,
   browseCountry: 'India',
@@ -2251,24 +2251,39 @@ const App = {
     } else if (AppState.currentFilter.sort === 'za') {
       stations.sort((a,b) => b.name.localeCompare(a.name));
     }
+    if (AppState.currentFilter.songsPlayingOnly) {
+      if (typeof StreamStatusClassifier !== 'undefined' && StreamStatusClassifier.filterStationsBySongState) {
+        stations = StreamStatusClassifier.filterStationsBySongState(stations, true, AppState.currentFilter.includeUnclear);
+      }
+    }
 
     AppState.stationList = stations;
     this.browseHasMore = fetched.length >= 50;
 
-    if (!stations.length) {
-      grid.innerHTML = `<div class="empty-state"><i class="fas fa-broadcast-tower"></i><p>No live HTTPS stations found for ${escapeHtml(country)}</p></div>`;
-      return;
-    }
-
     const badgeFlagHtml = (typeof getCountryFlagHtml === 'function')
       ? getCountryFlagHtml(country, 'badge-flag-img')
       : '';
+
+    const filterBar = this.renderSongFilterBar();
+
+    if (!stations.length) {
+      grid.innerHTML = `
+        <div class="browse-country-badge">
+          ${badgeFlagHtml}
+          <span>Live Stations in <strong>${escapeHtml(country)}</strong> — 0 channels</span>
+        </div>
+        ${filterBar}
+        <div class="empty-state"><i class="fas fa-broadcast-tower"></i><p>No live stations matching criteria for ${escapeHtml(country)}</p></div>
+      `;
+      return;
+    }
 
     grid.innerHTML = `
       <div class="browse-country-badge">
         ${badgeFlagHtml}
         <span>Live Stations in <strong>${escapeHtml(country)}</strong> — ${stations.length} channels</span>
       </div>
+      ${filterBar}
       <div class="stations-list-view">
         ${stations.map(s => buildStationCard(s)).join('')}
       </div>
@@ -2330,20 +2345,72 @@ const App = {
 
   getFilteredCards(stations) {
     let list = [...stations];
-    if (AppState.currentFilter.type !== 'all') {
-      list = list.filter(s => s.category.includes(AppState.currentFilter.type));
+    if (AppState.currentFilter.type && AppState.currentFilter.type !== 'all') {
+      list = list.filter(s => s.category && s.category.includes(AppState.currentFilter.type));
     }
     if (AppState.currentFilter.sort === 'az') {
       list.sort((a,b) => a.name.localeCompare(b.name));
     } else if (AppState.currentFilter.sort === 'za') {
       list.sort((a,b) => b.name.localeCompare(a.name));
     }
-
-    if (!list.length) {
-      return `<div class="empty-state"><i class="fas fa-broadcast-tower"></i><p>No stations matching criteria</p></div>`;
+    if (AppState.currentFilter.songsPlayingOnly) {
+      if (typeof StreamStatusClassifier !== 'undefined' && StreamStatusClassifier.filterStationsBySongState) {
+        list = StreamStatusClassifier.filterStationsBySongState(list, true, AppState.currentFilter.includeUnclear);
+      }
     }
-    // Pure list rows — no grid split
-    return `<div class="stations-list-view">${list.map(s => buildStationCard(s)).join('')}</div>`;
+
+    const filterBar = this.renderSongFilterBar();
+    if (!list.length) {
+      return `${filterBar}<div class="empty-state"><i class="fas fa-broadcast-tower"></i><p>No stations matching criteria</p></div>`;
+    }
+    return `${filterBar}<div class="stations-list-view">${list.map(s => buildStationCard(s)).join('')}</div>`;
+  },
+
+  renderSongFilterBar() {
+    const f = AppState.currentFilter;
+    return `
+      <div class="song-filter-bar">
+        <label class="song-filter-label">
+          <input type="checkbox" id="songsPlayingOnlyToggle" ${f.songsPlayingOnly ? 'checked' : ''} onchange="App.toggleSongsPlayingFilter(this.checked)" />
+          <span>Songs Playing Only</span>
+        </label>
+        <label class="song-filter-label" id="includeUnclearWrap" style="${f.songsPlayingOnly ? '' : 'display:none'}">
+          <input type="checkbox" id="includeUnclearToggle" ${f.includeUnclear ? 'checked' : ''} onchange="App.toggleIncludeUnclearFilter(this.checked)" />
+          <span>Include Live / Unclear</span>
+        </label>
+      </div>
+    `;
+  },
+
+  toggleSongsPlayingFilter(checked) {
+    AppState.currentFilter.songsPlayingOnly = checked;
+    const wrap = document.getElementById('includeUnclearWrap');
+    if (wrap) wrap.style.display = checked ? 'flex' : 'none';
+    this.refreshCurrentStationList();
+  },
+
+  toggleIncludeUnclearFilter(checked) {
+    AppState.currentFilter.includeUnclear = checked;
+    this.refreshCurrentStationList();
+  },
+
+  refreshCurrentStationList() {
+    if (AppState.currentTab === 'browse') {
+      if (AppState.browseCountry) {
+        this.renderBrowseGrid(AppState.browseCountry);
+      } else {
+        this.renderBrowse();
+      }
+    } else if (AppState.currentTab === 'home') {
+      this.renderHome();
+    } else if (AppState.currentTab === 'favourites') {
+      this.renderFavourites();
+    } else {
+      const grid = document.getElementById('stationListGrid');
+      if (grid && AppState.stationList) {
+        grid.innerHTML = this.getFilteredCards(AppState.stationList);
+      }
+    }
   },
 
   // ─── SEE ALL STATIONS FOR ROW OR CATEGORY ──────────────────────────────────
